@@ -1,0 +1,348 @@
+#include <iostream>
+#include <iomanip>
+#include <string>
+using namespace std;
+
+// Store Maryland county names and local tax rates.
+// Anne Arundel and Frederick use simplified top rates.
+const int COUNTY_COUNT = 24;
+
+string counties[COUNTY_COUNT] = {
+    "Allegany", "Anne Arundel", "Baltimore County",
+    "Baltimore City", "Calvert", "Caroline",
+    "Carroll", "Cecil", "Charles", "Dorchester",
+    "Frederick", "Garrett", "Harford", "Howard",
+    "Kent", "Montgomery", "Prince George's",
+    "Queen Anne's", "St. Mary's", "Somerset",
+    "Talbot", "Washington", "Wicomico", "Worcester"
+};
+
+double localRates[COUNTY_COUNT] = {
+    .0320, .0320, .0320, .0320, .0320, .0320,
+    .0303, .0274, .0303, .0330, .0320, .0265,
+    .0306, .0320, .0330, .0320, .0320, .0320,
+    .0320, .0320, .0240, .0295, .0320, .0225
+};
+
+// Calculate tax using progressive tax brackets.
+double calculateProgressiveTax(
+    double income,
+    double brackets[],
+    double rates[],
+    int size
+) {
+    double tax = 0;
+    double previousLimit = 0;
+
+    for (int i = 0; i < size; i++) {
+        if (income > previousLimit) {
+            double taxableAmount = income - previousLimit;
+
+            if (taxableAmount > brackets[i] - previousLimit) {
+                taxableAmount = brackets[i] - previousLimit;
+            }
+
+            tax += taxableAmount * rates[i];
+        }
+
+        previousLimit = brackets[i];
+
+        if (income <= previousLimit) {
+            break;
+        }
+    }
+
+    return tax;
+}
+
+// Estimate federal income tax for 2026.
+double calculateFederalTax(double income, int filingStatus) {
+    double singleBrackets[] = {
+        12400, 50400, 105700, 201775,
+        256225, 640600, 999999999
+    };
+
+    double singleRates[] = {
+        .10, .12, .22, .24, .32, .35, .37
+    };
+
+    double marriedBrackets[] = {
+        24800, 100800, 211400, 403550,
+        512450, 768700, 999999999
+    };
+
+    double marriedRates[] = {
+        .10, .12, .22, .24, .32, .35, .37
+    };
+
+    if (filingStatus == 1) {
+        return calculateProgressiveTax(
+            income, singleBrackets, singleRates, 7
+        );
+    }
+
+    return calculateProgressiveTax(
+        income, marriedBrackets, marriedRates, 7
+    );
+}
+
+// Estimate Maryland state income tax.
+double calculateMarylandTax(double income) {
+    double brackets[] = {
+        1000, 2000, 3000, 100000,
+        125000, 150000, 250000,
+        500000, 1000000, 999999999
+    };
+
+    double rates[] = {
+        .02, .03, .04, .0475, .05,
+        .0525, .055, .0575, .0625, .065
+    };
+
+    return calculateProgressiveTax(
+        income, brackets, rates, 10
+    );
+}
+
+// Find the selected county using an array.
+int findCounty(string selectedCounty) {
+    for (int i = 0; i < COUNTY_COUNT; i++) {
+        if (counties[i] == selectedCounty) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// Display the available counties.
+void displayCounties() {
+    cout << "\nMaryland Counties:\n";
+
+    for (int i = 0; i < COUNTY_COUNT; i++) {
+        cout << i + 1 << ". " << counties[i] << endl;
+    }
+}
+
+// Display the paycheck results.
+void displayPaycheck(
+    double grossPay,
+    double federalTax,
+    double stateTax,
+    double localTax,
+    double socialSecurity,
+    double medicare,
+    double netPay
+) {
+    cout << fixed << setprecision(2);
+
+    cout << "\n========== PAYCHECK SUMMARY ==========\n";
+
+    cout << "Gross Pay:          $" << grossPay << endl;
+    cout << "Federal Tax:        $" << federalTax << endl;
+    cout << "Maryland Tax:       $" << stateTax << endl;
+    cout << "Local County Tax:   $" << localTax << endl;
+    cout << "Social Security:    $" << socialSecurity << endl;
+    cout << "Medicare:           $" << medicare << endl;
+
+    cout << "--------------------------------------\n";
+    cout << "Total Deductions:   $"
+         << federalTax + stateTax + localTax
+            + socialSecurity + medicare << endl;
+
+    cout << "TAKE-HOME PAY:      $" << netPay << endl;
+    cout << "======================================\n";
+}
+
+int main() {
+    int choice;
+    int filingStatus;
+    int payPeriods;
+    int countyChoice;
+
+    double hourlyPay;
+    double hoursWorked;
+    double grossPay;
+    double annualPay;
+    double annualTaxableIncome;
+    double federalTax;
+    double stateTax;
+    double localTax;
+    double socialSecurity;
+    double medicare;
+    double netPay;
+
+    bool running = true;
+
+    while (running) {
+        cout << "\n====================================\n";
+        cout << "   MARYLAND PAYCHECK CALCULATOR\n";
+        cout << "====================================\n";
+        cout << "1. Calculate Paycheck\n";
+        cout << "2. Exit\n";
+        cout << "Enter your choice: ";
+        cin >> choice;
+
+        if (choice == 1) {
+
+            // Get hourly pay.
+            cout << "\nEnter your hourly pay: $";
+            cin >> hourlyPay;
+
+            if (cin.fail() || hourlyPay <= 0) {
+                cout << "Invalid hourly pay. Try again.\n";
+                cin.clear();
+                cin.ignore(10000, '\n');
+                continue;
+            }
+
+            // Get hours worked.
+            cout << "Enter hours worked this pay period: ";
+            cin >> hoursWorked;
+
+            if (cin.fail() || hoursWorked <= 0 ||
+                hoursWorked > 168) {
+                cout << "Invalid hours worked. Try again.\n";
+                cin.clear();
+                cin.ignore(10000, '\n');
+                continue;
+            }
+
+            // Select pay schedule.
+            cout << "\nSelect your pay schedule:\n";
+            cout << "1. Weekly\n";
+            cout << "2. Every two weeks\n";
+            cout << "3. Monthly\n";
+            cout << "Choice: ";
+            cin >> payPeriods;
+
+            if (cin.fail() || payPeriods < 1 ||
+                payPeriods > 3) {
+                cout << "Invalid pay schedule.\n";
+                cin.clear();
+                cin.ignore(10000, '\n');
+                continue;
+            }
+
+            int periodsPerYear;
+
+            if (payPeriods == 1) {
+                periodsPerYear = 52;
+            }
+            else if (payPeriods == 2) {
+                periodsPerYear = 26;
+            }
+            else {
+                periodsPerYear = 12;
+            }
+
+            // Select filing status.
+            cout << "\nFiling Status:\n";
+            cout << "1. Single\n";
+            cout << "2. Married Filing Jointly\n";
+            cout << "Choice: ";
+            cin >> filingStatus;
+
+            if (cin.fail() ||
+                (filingStatus != 1 && filingStatus != 2)) {
+                cout << "Invalid filing status.\n";
+                cin.clear();
+                cin.ignore(10000, '\n');
+                continue;
+            }
+
+            // Select Maryland county.
+            displayCounties();
+
+            cout << "\nEnter your county number: ";
+            cin >> countyChoice;
+
+            if (cin.fail() || countyChoice < 1 ||
+                countyChoice > COUNTY_COUNT) {
+                cout << "Invalid county selection.\n";
+                cin.clear();
+                cin.ignore(10000, '\n');
+                continue;
+            }
+
+            int countyIndex = countyChoice - 1;
+
+            // Calculate gross and annual pay.
+            grossPay = hourlyPay * hoursWorked;
+            annualPay = grossPay * periodsPerYear;
+
+            // Simplified federal standard deduction.
+            double federalStandardDeduction;
+
+            if (filingStatus == 1) {
+                federalStandardDeduction = 16100;
+            }
+            else {
+                federalStandardDeduction = 32200;
+            }
+
+            // Simplified Maryland standard deduction.
+            double marylandStandardDeduction = 3400;
+
+            double federalIncome =
+                annualPay - federalStandardDeduction;
+
+            double marylandIncome =
+                annualPay - marylandStandardDeduction;
+
+            if (federalIncome < 0) {
+                federalIncome = 0;
+            }
+
+            if (marylandIncome < 0) {
+                marylandIncome = 0;
+            }
+
+            // Calculate annual taxes, then divide by pay periods.
+            federalTax =
+                calculateFederalTax(federalIncome, filingStatus)
+                / periodsPerYear;
+
+            stateTax =
+                calculateMarylandTax(marylandIncome)
+                / periodsPerYear;
+
+            localTax =
+                marylandIncome * localRates[countyIndex]
+                / periodsPerYear;
+
+            // Payroll taxes.
+            socialSecurity = grossPay * .062;
+            medicare = grossPay * .0145;
+
+            // Calculate take-home pay.
+            netPay = grossPay - federalTax - stateTax
+                     - localTax - socialSecurity - medicare;
+
+            // Display results.
+            displayPaycheck(
+                grossPay,
+                federalTax,
+                stateTax,
+                localTax,
+                socialSecurity,
+                medicare,
+                netPay
+            );
+
+            cout << "\nCounty selected: "
+                 << counties[countyIndex] << endl;
+        }
+
+        else if (choice == 2) {
+            cout << "\nThank you for using the calculator!\n";
+            running = false;
+        }
+
+        else {
+            cout << "\nInvalid menu choice. Try again.\n";
+        }
+    }
+
+    return 0;
+}
